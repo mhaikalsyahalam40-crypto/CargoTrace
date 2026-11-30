@@ -236,24 +236,29 @@
                     const el = document.createElement('div');
                     el.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:' + bg + ';color:#FFF;font-size:11px;font-weight:700;border:1.5px solid #FFF;box-shadow:0 3px 10px rgba(0,0,0,0.4);cursor:pointer;white-space:nowrap;';
                     el.innerHTML = '<span>' + icon + '</span><span>' + (dest.name ? dest.name.split('(')[0].trim() : route.shipment_number) + '</span>';
+                    const st = String(route.status || '').toUpperCase();
+                    const initProg = st === 'DELIVERED' ? 1 : (st === 'IN_TRANSIT' ? ((idx * 0.25) % 1) : 0);
+                    const startPt = st === 'DELIVERED' ? dest : route.points[0];
                     const marker = new maplibregl.Marker({ element: el })
-                        .setLngLat([route.points[0].lon, route.points[0].lat])
+                        .setLngLat([startPt.lon, startPt.lat])
                         .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(
                             '<div style="color:#0F172A;font-size:12px;"><strong>' + icon + ' ' + route.shipment_number + '</strong><br>' +
-                            (route.carrier || '') + ' &bull; ' + (route.status || '') + '</div>'
+                            (route.carrier || '') + ' &bull; ' + st + '</div>'
                         ))
                         .addTo(map);
                     return {
                         pts: route.points,
+                        status: st,
                         marker: marker,
-                        progress: (idx * 0.25) % 1,
+                        progress: initProg,
                         speed: mode === 'plane' ? 0.004 : (mode === 'truck' ? 0.003 : 0.002)
                     };
                 }).filter(Boolean);
 
-                if (vehicles.length > 0) {
+                if (vehicles.some(v => v.status === 'IN_TRANSIT')) {
                     setInterval(function () {
                         vehicles.forEach(function (v) {
+                            if (v.status !== 'IN_TRANSIT') return;
                             v.progress = (v.progress + v.speed) % 1;
                             const segs = v.pts.length - 1;
                             const scaled = v.progress * segs;
