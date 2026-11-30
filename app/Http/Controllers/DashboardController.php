@@ -118,8 +118,18 @@ class DashboardController extends Controller
             }
 
             if (count($points) > 0) {
+                $carrierName = strtolower($shipment->carrier?->name ?? '');
+                $mode = str_contains($carrierName, 'maersk') || str_contains($carrierName, 'cma') || str_contains($carrierName, 'ocean') || str_contains($carrierName, 'sea')
+                    ? 'ship'
+                    : (str_contains($carrierName, 'jne') || str_contains($carrierName, 'truck') || str_contains($carrierName, 'land')
+                        ? 'truck'
+                        : 'plane');
+
                 $routes->push([
                     'shipment_number' => $shipment->shipment_number,
+                    'status' => strtoupper($shipment->current_status ?? ''),
+                    'carrier' => $shipment->carrier?->name ?? '-',
+                    'transport_mode' => $mode,
                     'points' => $points,
                 ]);
             }

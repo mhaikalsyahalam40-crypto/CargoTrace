@@ -11,6 +11,15 @@
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .lang-btn-blue { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #64748B; transition: all 0.15s; }
+        .lang-btn-blue.active { background: #2563EB; color: #FFFFFF; }
+        @media print {
+            aside, header, footer, button, .no-print { display: none !important; }
+            .lg\:ml-64 { margin-left: 0 !important; }
+            body { background: #FFFFFF !important; }
+        }
+    </style>
 </head>
 
 <body class="font-sans antialiased bg-[#F4F7FB] text-slate-800" x-data="{ mobileMenuOpen: false }">
@@ -67,6 +76,10 @@
                 </div>
 
                 <div class="flex items-center gap-3 sm:gap-4">
+                    <div class="inline-flex bg-slate-100 border border-slate-200 rounded-full p-0.5">
+                        <button type="button" class="lang-btn-blue active" data-lang-btn="en" onclick="setCargoLang('en')">EN</button>
+                        <button type="button" class="lang-btn-blue" data-lang-btn="id" onclick="setCargoLang('id')">ID</button>
+                    </div>
                     <a href="{{ route($navPrefix . '.notifications.index') }}"
                        class="relative p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-600 hover:text-blue-600 transition"
                        aria-label="Notifications">
@@ -124,5 +137,7 @@
         </div>
     </div>
 
+    <script src="{{ asset('js/i18n.js') }}"></script>
+    @stack('scripts')
 </body>
 </html>

@@ -44,11 +44,16 @@
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Origin</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span> Checkpoint</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Destination</span>
+            <span class="flex items-center gap-1.5 text-slate-700 font-semibold">🚢 Ship &bull; ✈️ Plane &bull; 🚛 Truck</span>
         </div>
 
         @if ($mapRoutes->isNotEmpty())
             <div class="relative w-full h-[430px] rounded-2xl overflow-hidden border border-blue-200 shadow-inner"
                  style="background: radial-gradient(circle at center, #1E3A8A 0%, #0F2347 55%, #071124 100%);">
+                <div style="position:absolute;top:12px;left:12px;z-index:10;display:flex;gap:6px;background:rgba(255,255,255,0.94);padding:4px 6px;border-radius:10px;border:1px solid #BFDBFE;box-shadow:0 4px 12px rgba(15,23,42,0.12);">
+                    <input type="text" id="{{ $mapId }}-search" placeholder="Track country / city..." style="border:none;outline:none;background:transparent;font-size:12px;color:#0F172A;padding:3px 6px;width:150px;">
+                    <button type="button" id="{{ $mapId }}-search-btn" style="background:#2563EB;color:#FFF;border:none;border-radius:7px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">Track</button>
+                </div>
                 <div id="{{ $mapId }}" class="w-full h-full"></div>
             </div>
             <p class="text-center text-[11px] text-slate-500 mt-3">
@@ -220,6 +225,62 @@
                         'line-opacity': 0.9
                     }
                 });
+
+                // Animated moving Ship / Plane / Truck markers along each route
+                const vehicles = routes.map(function (route, idx) {
+                    if (!route.points || route.points.length < 2) return null;
+                    const mode = route.transport_mode || 'plane';
+                    const icon = mode === 'ship' ? '🚢' : (mode === 'truck' ? '🚛' : '✈️');
+                    const bg = mode === 'ship' ? '#1E3A8A' : (mode === 'truck' ? '#047857' : '#2563EB');
+                    const dest = route.points[route.points.length - 1];
+                    const el = document.createElement('div');
+                    el.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:' + bg + ';color:#FFF;font-size:11px;font-weight:700;border:1.5px solid #FFF;box-shadow:0 3px 10px rgba(0,0,0,0.4);cursor:pointer;white-space:nowrap;';
+                    el.innerHTML = '<span>' + icon + '</span><span>' + (dest.name ? dest.name.split('(')[0].trim() : route.shipment_number) + '</span>';
+                    const marker = new maplibregl.Marker({ element: el })
+                        .setLngLat([route.points[0].lon, route.points[0].lat])
+                        .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(
+                            '<div style="color:#0F172A;font-size:12px;"><strong>' + icon + ' ' + route.shipment_number + '</strong><br>' +
+                            (route.carrier || '') + ' &bull; ' + (route.status || '') + '</div>'
+                        ))
+                        .addTo(map);
+                    return {
+                        pts: route.points,
+                        marker: marker,
+                        progress: (idx * 0.25) % 1,
+                        speed: mode === 'plane' ? 0.004 : (mode === 'truck' ? 0.003 : 0.002)
+                    };
+                }).filter(Boolean);
+
+                if (vehicles.length > 0) {
+                    setInterval(function () {
+                        vehicles.forEach(function (v) {
+                            v.progress = (v.progress + v.speed) % 1;
+                            const segs = v.pts.length - 1;
+                            const scaled = v.progress * segs;
+                            const i = Math.min(segs - 1, Math.floor(scaled));
+                            const t = scaled - i;
+                            const p1 = v.pts[i], p2 = v.pts[i + 1];
+                            const lon = p1.lon + (p2.lon - p1.lon) * t;
+                            const lat = p1.lat + (p2.lat - p1.lat) * t;
+                            v.marker.setLngLat([lon, lat]);
+                        });
+                    }, 80);
+                }
+            });
+
+            document.getElementById('{{ $mapId }}-search-btn')?.addEventListener('click', async function () {
+                const q = (document.getElementById('{{ $mapId }}-search')?.value || '').trim();
+                if (!q) return;
+                try {
+                    const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+                    const items = await res.json();
+                    if (items && items[0]) {
+                        map.flyTo({ center: [parseFloat(items[0].lon), parseFloat(items[0].lat)], zoom: 6.5, duration: 1100 });
+                    }
+                } catch (e) {}
+            });
+            document.getElementById('{{ $mapId }}-search')?.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); document.getElementById('{{ $mapId }}-search-btn')?.click(); }
             });
 
             document.getElementById('{{ $mapId }}-zoom-in')?.addEventListener('click', () => map.zoomIn({ duration: 400 }));

@@ -273,14 +273,18 @@
 
         {{-- RECENT SHIPMENTS --}}
         <div class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
-            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900">Recent Shipments</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Monitor the latest operational shipment activities.</p>
                 </div>
-                <a href="{{ route('operator.shipments.index') }}" class="text-sm text-blue-600 hover:text-blue-700 font-semibold">
-                    View All →
-                </a>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a href="{{ route('operator.shipments.export.csv') }}" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-blue-600 hover:bg-blue-50">📥 Export CSV</a>
+                    <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-blue-600 hover:bg-blue-50">🖨️ Export PDF</button>
+                    <a href="{{ route('operator.shipments.index') }}" class="text-sm text-blue-600 hover:text-blue-700 font-semibold ml-1">
+                        View All →
+                    </a>
+                </div>
             </div>
 
             @if ($recentShipments->isEmpty())

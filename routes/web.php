@@ -40,6 +40,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
 
         Route::resource('users', UserController::class);
+        Route::get('/shipments/export/csv', [ShipmentController::class, 'exportCsv'])->name('shipments.export.csv');
         Route::resource('shipments', ShipmentController::class);
         Route::get('/shipments/{shipment}/weather', [ShipmentController::class, 'weather'])->name('shipments.weather');
 
@@ -70,6 +71,7 @@ Route::middleware(['auth', 'role:logistics_operator'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'operator'])->name('dashboard');
 
+        Route::get('/shipments/export/csv', [ShipmentController::class, 'exportCsv'])->name('shipments.export.csv');
         Route::resource('shipments', ShipmentController::class);
         Route::get('/shipments/{shipment}/weather', [ShipmentController::class, 'weather'])->name('shipments.weather');
 
@@ -101,6 +103,7 @@ Route::middleware(['auth', 'role:customer'])
         Route::get('/dashboard', [DashboardController::class, 'customer'])->name('dashboard');
 
         Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipments.index');
+        Route::get('/shipments/export/csv', [ShipmentController::class, 'exportCsv'])->name('shipments.export.csv');
         Route::get('/track', [ShipmentController::class, 'trackLookup'])->name('shipments.track');
         Route::get('/tracking-map', [ShipmentController::class, 'trackingMap'])->name('tracking-map');
         Route::get('/shipments/{shipment}', [ShipmentController::class, 'show'])->name('shipments.show');

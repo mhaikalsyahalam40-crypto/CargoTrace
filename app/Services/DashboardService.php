@@ -8,6 +8,7 @@ use App\Models\ShipmentException;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class DashboardService
 {
@@ -83,6 +84,103 @@ class DashboardService
             ->take(5)
             ->get();
 
+        // Globe Routes, Map Points & Live Weather
+        $allForGlobe = (clone $shipmentQuery)
+            ->with(['customer', 'carrier', 'origin', 'destination', 'trackingEvents.location'])
+            ->get();
+
+        $mapPoints = [];
+        $globeRoutes = [];
+        foreach ($allForGlobe as $s) {
+            $addPt = function ($loc, string $label, string $type) use (&$mapPoints, $s) {
+                if ($loc && $loc->latitude !== null && $loc->longitude !== null) {
+                    $mapPoints[] = [
+                        'id' => $s->id,
+                        'label' => $label,
+                        'shipment' => $s->shipment_number,
+                        'status' => strtoupper($s->current_status),
+                        'carrier' => $s->carrier?->name ?? '-',
+                        'type' => $type,
+                        'city' => $loc->city,
+                        'country' => $loc->country,
+                        'lat' => (float) $loc->latitude,
+                        'lng' => (float) $loc->longitude,
+                    ];
+                }
+            };
+
+            $addPt($s->origin, 'Origin', 'origin');
+            $checkpoints = [];
+            foreach ($s->trackingEvents->sortBy('event_time') as $ev) {
+                $addPt($ev->location, 'Tracking: ' . str_replace('_', ' ', $ev->status ?? $ev->event_type ?? ''), 'tracking');
+                if ($ev->location && $ev->location->latitude !== null && $ev->location->longitude !== null) {
+                    $checkpoints[] = [
+                        'city' => $ev->location->city,
+                        'country' => $ev->location->country,
+                        'lat' => (float) $ev->location->latitude,
+                        'lng' => (float) $ev->location->longitude,
+                    ];
+                }
+            }
+            $addPt($s->destination, 'Destination', 'destination');
+
+            if ($s->origin && $s->destination && $s->origin->latitude !== null && $s->destination->latitude !== null) {
+                $cName = strtolower($s->carrier?->name ?? '');
+                $mode = str_contains($cName, 'maersk') || str_contains($cName, 'cma') || str_contains($cName, 'ocean') || str_contains($cName, 'sea')
+                    ? 'ship'
+                    : (str_contains($cName, 'jne') || str_contains($cName, 'truck') || str_contains($cName, 'land')
+                        ? 'truck'
+                        : 'plane');
+
+                $globeRoutes[] = [
+                    'id' => $s->id,
+                    'shipment_number' => $s->shipment_number,
+                    'status' => strtoupper($s->current_status),
+                    'carrier' => $s->carrier?->name ?? '-',
+                    'transport_mode' => $mode,
+                    'origin' => [
+                        'city' => $s->origin->city,
+                        'country' => $s->origin->country,
+                        'lat' => (float) $s->origin->latitude,
+                        'lng' => (float) $s->origin->longitude,
+                    ],
+                    'destination' => [
+                        'city' => $s->destination->city,
+                        'country' => $s->destination->country,
+                        'lat' => (float) $s->destination->latitude,
+                        'lng' => (float) $s->destination->longitude,
+                    ],
+                    'checkpoints' => $checkpoints,
+                ];
+            }
+        }
+
+        $weatherLoc = $recentShipments->first()?->destination ?? $allForGlobe->first()?->destination;
+        $destinationWeather = null;
+        if ($weatherLoc && $weatherLoc->latitude !== null && $weatherLoc->longitude !== null && !app()->runningUnitTests()) {
+            try {
+                $resp = Http::timeout(4)->get('https://api.open-meteo.com/v1/forecast', [
+                    'latitude' => (float) $weatherLoc->latitude,
+                    'longitude' => (float) $weatherLoc->longitude,
+                    'current_weather' => 'true',
+                    'timezone' => 'auto',
+                ]);
+                if ($resp->ok() && isset($resp['current_weather'])) {
+                    $cw = $resp['current_weather'];
+                    $code = (int) ($cw['weathercode'] ?? 0);
+                    $cond = $code === 0 ? 'Clear Sky' : ($code <= 3 ? 'Partly Cloudy' : ($code <= 48 ? 'Foggy' : ($code <= 67 ? 'Rainy' : 'Thunderstorm')));
+                    $destinationWeather = [
+                        'city' => $weatherLoc->city,
+                        'country' => $weatherLoc->country,
+                        'temperature' => $cw['temperature'] ?? '--',
+                        'windspeed' => $cw['windspeed'] ?? '--',
+                        'condition' => $cond,
+                    ];
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
         return [
             'stats' => [
                 'total_shipments' => $totalShipments,
@@ -101,6 +199,9 @@ class DashboardService
                 'by_carrier' => $carrierCounts,
             ],
             'recentShipments' => $recentShipments,
+            'globeRoutes' => $globeRoutes,
+            'mapPoints' => $mapPoints,
+            'destinationWeather' => $destinationWeather,
         ];
     }
 

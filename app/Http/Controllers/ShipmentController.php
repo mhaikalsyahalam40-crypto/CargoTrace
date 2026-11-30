@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ShipmentController extends Controller
 {
@@ -341,6 +342,44 @@ class ShipmentController extends Controller
             'weather',
             'forecast'
         ));
+    }
+
+    public function exportCsv(): StreamedResponse
+    {
+        $query = Shipment::with(['customer', 'carrier', 'origin', 'destination'])->latest();
+        if (auth()->user()->role === 'customer') {
+            $query->where('customer_id', auth()->id());
+        }
+        $shipments = $query->get();
+
+        return response()->streamDownload(function () use ($shipments) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'Shipment Number', 'Customer', 'Carrier', 'Origin', 'Destination',
+                'Cargo Type', 'Weight (kg)', 'Volume (m3)', 'Status',
+                'Expected Departure', 'Expected Arrival', 'Actual Delivered',
+            ]);
+            foreach ($shipments as $s) {
+                fputcsv($out, [
+                    $s->shipment_number,
+                    $s->customer?->name ?? '-',
+                    $s->carrier?->name ?? '-',
+                    ($s->origin?->city ?? '-') . ', ' . ($s->origin?->country ?? '-'),
+                    ($s->destination?->city ?? '-') . ', ' . ($s->destination?->country ?? '-'),
+                    $s->cargo_type,
+                    $s->total_weight_kg ?? '-',
+                    $s->total_volume_m3 ?? '-',
+                    strtoupper($s->current_status ?? '-'),
+                    optional($s->expected_departure_at)->format('Y-m-d H:i') ?: '-',
+                    optional($s->expected_arrival_at)->format('Y-m-d H:i') ?: '-',
+                    optional($s->actual_delivered_at)->format('Y-m-d H:i') ?: '-',
+                ]);
+            }
+            fclose($out);
+        }, 'cargotrace-shipments-' . now()->format('Ymd-His') . '.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     private function shipmentRoute(string $action): string
