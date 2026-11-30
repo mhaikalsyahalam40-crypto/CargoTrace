@@ -1,25 +1,39 @@
 #!/bin/sh
 set -e
 
-APP_PORT="${PORT:-8080}"
-echo "Starting CargoTrace on port ${APP_PORT}..."
+APP_PORT="${PORT:-8000}"
+echo "Starting CargoTrace (Nginx + PHP-FPM) on port ${APP_PORT}..."
 
-printf "Listen %s\n" "${APP_PORT}" > /etc/apache2/ports.conf
+cat <<EOF > /etc/nginx/sites-available/default
+server {
+    listen ${APP_PORT} default_server;
+    listen [::]:${APP_PORT} default_server;
 
-cat <<EOF > /etc/apache2/sites-available/000-default.conf
-<VirtualHost *:${APP_PORT}>
-    DocumentRoot /app/public
-    <Directory /app/public>
-        AllowOverride All
-        Require all granted
-    </Directory>
-    ErrorLog \${APACHE_LOG_DIR}/error.log
-    CustomLog \${APACHE_LOG_DIR}/access.log combined
-</VirtualHost>
+    root /app/public;
+    index index.php index.html;
+
+    client_max_body_size 20M;
+
+    location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
+        fastcgi_pass 127.0.0.1:9000;
+    }
+
+    location ~ /\.ht {
+        deny all;
+    }
+}
 EOF
 
 php artisan config:clear
 php artisan migrate --force
 php artisan db:seed --force
 
-exec apache2-foreground
+php-fpm -D
+nginx -t
+exec nginx -g "daemon off;"
