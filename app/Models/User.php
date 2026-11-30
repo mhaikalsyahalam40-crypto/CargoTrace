@@ -7,16 +7,18 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'name',
         'email',
         'phone',
         'password',
+        'role',
     ];
 
     protected $hidden = [
@@ -32,25 +34,25 @@ class User extends Authenticatable
         ];
     }
 
-    // Relasi dengan shipments
+    // Shipments
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class, 'customer_id');
     }
 
-    // Relasi dengan tracking events
+    // Tracking Events
     public function trackingEvents(): HasMany
     {
         return $this->hasMany(TrackingEvent::class);
     }
 
-    // Relasi dengan audit logs
+    // Audit Logs
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class);
     }
 
-    // Relasi dengan notifications
+    // Notifications
     public function notifications(): MorphMany
     {
         return $this->morphMany(

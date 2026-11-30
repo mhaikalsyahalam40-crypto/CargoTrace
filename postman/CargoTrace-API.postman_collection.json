@@ -1,0 +1,1234 @@
+{
+  "info": {
+    "_postman_id": "c7a8e410-9f2b-4c5d-8e1a-1234567890ab",
+    "name": "CargoTrace REST API",
+    "description": "Complete Postman collection for the CargoTrace Laravel 12 Sanctum REST API.\n\n### Quick Start\n1. Set `base_url` (default: `http://127.0.0.1:8000`).\n2. Run **1. Authentication -> Login** (default seeded admin: `admin@cargotrace.test` / `password`).\n3. The Login test script automatically stores the Bearer `token` in the collection variable `{{token}}`.\n4. All protected endpoints inherit Bearer Token authentication.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shipmentNumber",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shipment_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "tracking_event_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "exception_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "carrier_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "location_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "description": "Public registration/login and authenticated Sanctum token management.",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New Customer\",\n  \"email\": \"newcustomer@cargotrace.test\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "register"]
+            },
+            "description": "Register a new customer account and receive a Sanctum Bearer token."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Response contains user and token', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('token');",
+                  "    pm.expect(json.user).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@cargotrace.test\",\n  \"password\": \"password\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
+            },
+            "description": "Authenticate with email and password to obtain a Sanctum Bearer token. Automatically saves {{token}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains Sanctum token and saves it', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('token');",
+                  "    pm.expect(json.user).to.have.property('role');",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Authenticated User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user"]
+            },
+            "description": "Fetch the currently authenticated user profile."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains user object', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('user');",
+                  "    pm.expect(json.user).to.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "logout"]
+            },
+            "description": "Revoke the active Sanctum Bearer token."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Logout confirmation message returned', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Shipments",
+      "description": "Role-scoped shipment CRUD operations. Customers see only their own shipments; Admin and Logistics Operators can create and update.",
+      "item": [
+        {
+          "name": "List Shipments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments?per_page=15",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments"],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "in_transit",
+                  "disabled": true
+                },
+                {
+                  "key": "carrier_id",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "origin_location_id",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "destination_location_id",
+                  "value": "2",
+                  "disabled": true
+                },
+                {
+                  "key": "delay_status",
+                  "value": "delayed",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "2026-01-01",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "2026-12-31",
+                  "disabled": true
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true
+                },
+                {
+                  "key": "sort_direction",
+                  "value": "desc",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Paginated list of shipments with optional search, filter, and sort query parameters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response has data and pagination', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('data');",
+                  "    pm.expect(json).to.have.property('pagination');",
+                  "    if (json.data.length > 0) {",
+                  "        pm.collectionVariables.set('shipment_id', String(json.data[0].id));",
+                  "        if (json.data[0].shipment_number) {",
+                  "            pm.collectionVariables.set('shipmentNumber', json.data[0].shipment_number);",
+                  "        }",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": 3,\n  \"carrier_id\": 1,\n  \"origin_location_id\": 1,\n  \"destination_location_id\": 2,\n  \"cargo_type\": \"Electronics\",\n  \"weight\": 450.5,\n  \"volume\": 12.2,\n  \"expected_departure_at\": \"2026-12-01 08:00:00\",\n  \"expected_arrival_at\": \"2026-12-05 18:00:00\",\n  \"estimated_arrival_at\": \"2026-12-05 18:00:00\",\n  \"items\": [\n    {\n      \"description\": \"Industrial Sensors\",\n      \"quantity\": 10,\n      \"weight\": 45.0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments"]
+            },
+            "description": "Create a new shipment (Admin or Logistics Operator only). Automatically captures {{shipment_id}} and {{shipmentNumber}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Shipment created and IDs saved', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('shipment');",
+                  "    pm.expect(json.shipment).to.have.property('shipment_number');",
+                  "    pm.collectionVariables.set('shipment_id', String(json.shipment.id));",
+                  "    pm.collectionVariables.set('shipmentNumber', json.shipment.shipment_number);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show Shipment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/{{shipment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "{{shipment_id}}"]
+            },
+            "description": "Retrieve full shipment details including relations, tracking events, exceptions, and deterministic ETA evaluation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response includes shipment and eta_evaluation', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('shipment');",
+                  "    pm.expect(json).to.have.property('eta_evaluation');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Shipment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_status\": \"booked\",\n  \"estimated_arrival_at\": \"2026-12-06 02:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipments/{{shipment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "{{shipment_id}}"]
+            },
+            "description": "Update shipment fields or transition lifecycle status sequentially (created -> booked -> picked_up -> in_transit -> delivered)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Updated shipment returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('shipment');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Shipment",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/{{shipment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "{{shipment_id}}"]
+            },
+            "description": "Delete a non-delivered shipment (Admin or Logistics Operator). Delivered shipments are terminal and return 422."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Deletion message returned', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Shipment Tracking & ETA",
+      "description": "Deterministic ETA evaluation, weather context, current location, and shipment number lookup.",
+      "item": [
+        {
+          "name": "Get Shipment ETA Evaluation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/{{shipment_id}}/eta",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "{{shipment_id}}", "eta"]
+            },
+            "description": "Get deterministic ETA vs Expected Arrival delay calculation, severity (low/medium/high), and formula explanation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('ETA evaluation fields present', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('is_delayed');",
+                  "    pm.expect(json).to.have.property('delay_minutes');",
+                  "    pm.expect(json).to.have.property('formula');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Destination Weather",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/{{shipment_id}}/weather",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "{{shipment_id}}", "weather"]
+            },
+            "description": "Fetch current weather at the shipment destination (Open-Meteo / OpenWeatherMap) with informational disclaimer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 or 422 if coordinates missing', function () {",
+                  "    pm.expect([200, 422]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('Weather response includes disclaimer', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('disclaimer');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Shipment Current Location",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/{{shipment_id}}/current-location",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "{{shipment_id}}", "current-location"]
+            },
+            "description": "Determine current location from the latest valid tracking event."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains current_location', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('current_location');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Track by Shipment Number",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/track/{{shipmentNumber}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "track", "{{shipmentNumber}}"]
+            },
+            "description": "Track a shipment by its shipment number (e.g. SHP-2026-0001). Customers can only track their own shipments."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response includes shipment and eta_evaluation', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('shipment');",
+                  "    pm.expect(json).to.have.property('eta_evaluation');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Tracking Events",
+      "description": "Append-only chronological tracking events. Customers see only events for their own shipments.",
+      "item": [
+        {
+          "name": "List Tracking Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tracking-events?shipment_id={{shipment_id}}&per_page=25",
+              "host": ["{{base_url}}"],
+              "path": ["api", "tracking-events"],
+              "query": [
+                {
+                  "key": "shipment_id",
+                  "value": "{{shipment_id}}"
+                },
+                {
+                  "key": "per_page",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "List tracking events ordered chronologically by event_time."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response has data and pagination', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('data');",
+                  "    pm.expect(json).to.have.property('pagination');",
+                  "    if (json.data.length > 0) {",
+                  "        pm.collectionVariables.set('tracking_event_id', String(json.data[0].id));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Tracking Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipment_id\": {{shipment_id}},\n  \"event_type\": \"arrived_at_facility\",\n  \"status\": \"in_transit\",\n  \"event_time\": \"2026-12-03 14:30:00\",\n  \"location_id\": {{location_id}},\n  \"latitude\": -6.208763,\n  \"longitude\": 106.845599,\n  \"description\": \"Arrived at Jakarta sorting hub.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/tracking-events",
+              "host": ["{{base_url}}"],
+              "path": ["api", "tracking-events"]
+            },
+            "description": "Record a new append-only tracking event (Admin or Logistics Operator). Chronological ordering is enforced."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Tracking event created and ID saved', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('event');",
+                  "    pm.collectionVariables.set('tracking_event_id', String(json.event.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show Tracking Event",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tracking-events/{{tracking_event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "tracking-events", "{{tracking_event_id}}"]
+            },
+            "description": "Retrieve details of a single tracking event."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains event object', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('event');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Tracking Event",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tracking-events/{{tracking_event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "tracking-events", "{{tracking_event_id}}"]
+            },
+            "description": "Delete a tracking event (Admin only)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Deletion message returned', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Shipment Exceptions",
+      "description": "Report and manage shipment exceptions (OPEN -> INVESTIGATING -> RESOLVED).",
+      "item": [
+        {
+          "name": "List Shipment Exceptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipment-exceptions?per_page=25",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipment-exceptions"],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "25"
+                },
+                {
+                  "key": "shipment_id",
+                  "value": "{{shipment_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "OPEN",
+                  "disabled": true
+                },
+                {
+                  "key": "exception_type",
+                  "value": "CUSTOMS_HOLD",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List shipment exceptions ordered by detected_at descending."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response has data and pagination', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('data');",
+                  "    pm.expect(json).to.have.property('pagination');",
+                  "    if (json.data.length > 0) {",
+                  "        pm.collectionVariables.set('exception_id', String(json.data[0].id));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Shipment Exception",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipment_id\": {{shipment_id}},\n  \"exception_type\": \"CUSTOMS_HOLD\",\n  \"severity\": \"high\",\n  \"description\": \"Held at port customs pending commercial invoice verification.\",\n  \"detected_at\": \"2026-12-03 16:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipment-exceptions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipment-exceptions"]
+            },
+            "description": "Report a new exception. Valid exception_type: CUSTOMS_HOLD, WEATHER_DELAY, PORT_CONGESTION, DAMAGED, MISROUTED, DOCUMENTATION_ISSUE."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Exception created and ID saved', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('exception');",
+                  "    pm.collectionVariables.set('exception_id', String(json.exception.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show Shipment Exception",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipment-exceptions/{{exception_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipment-exceptions", "{{exception_id}}"]
+            },
+            "description": "Retrieve a single shipment exception."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains exception object', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('exception');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Shipment Exception",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INVESTIGATING\",\n  \"description\": \"Customs broker contacted and reviewing commercial invoice.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipment-exceptions/{{exception_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipment-exceptions", "{{exception_id}}"]
+            },
+            "description": "Update an exception's status (OPEN -> INVESTIGATING -> RESOLVED) and description."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Updated exception returned', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('exception');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Carriers",
+      "description": "Read-only carrier directory endpoints.",
+      "item": [
+        {
+          "name": "List Carriers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/carriers",
+              "host": ["{{base_url}}"],
+              "path": ["api", "carriers"]
+            },
+            "description": "List all configured carriers."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Carriers array returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('carriers');",
+                  "    if (json.carriers.length > 0) {",
+                  "        pm.collectionVariables.set('carrier_id', String(json.carriers[0].id));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show Carrier",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/carriers/{{carrier_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "carriers", "{{carrier_id}}"]
+            },
+            "description": "Retrieve a single carrier by ID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Carrier object returned', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('carrier');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Locations & Geocoding",
+      "description": "Location directory and OpenStreetMap Nominatim geocoding lookup.",
+      "item": [
+        {
+          "name": "List Locations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/locations",
+              "host": ["{{base_url}}"],
+              "path": ["api", "locations"]
+            },
+            "description": "List all saved locations."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Locations array returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('locations');",
+                  "    if (json.locations.length > 0) {",
+                  "        pm.collectionVariables.set('location_id', String(json.locations[0].id));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show Location",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/locations/{{location_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "locations", "{{location_id}}"]
+            },
+            "description": "Retrieve a single location by ID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Location object returned', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('location');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Geocode Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"Port of Tanjung Priok, Jakarta, Indonesia\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/locations/geocode",
+              "host": ["{{base_url}}"],
+              "path": ["api", "locations", "geocode"]
+            },
+            "description": "Geocode an address string via OpenStreetMap Nominatim."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK or 422 if not found/offline', function () {",
+                  "    pm.expect([200, 422]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('Response contains found boolean', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('found');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Dashboard Metrics",
+      "description": "Database-calculated KPI metrics and chart datasets scoped to the authenticated user's role.",
+      "item": [
+        {
+          "name": "Get Dashboard Metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/dashboard/metrics",
+              "host": ["{{base_url}}"],
+              "path": ["api", "dashboard", "metrics"]
+            },
+            "description": "Retrieve real-time shipment, delay, exception, and carrier metrics."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response contains total_shipments metric', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('total_shipments');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

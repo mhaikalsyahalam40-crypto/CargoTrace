@@ -1,12 +1,180 @@
-@import 'tailwindcss';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source "../**/*.blade.php";
-@source "../**/*.js";
-@source "../**/*.vue";
+.form-input {
+    width: 100%;
+    background-color: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    color: #0F172A;
+    border-radius: 0.625rem;
+    padding: 0.75rem 1rem;
+}
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+.form-input:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.form-input option {
+    background-color: #FFFFFF;
+    color: #0F172A;
+}
+
+@layer components {
+
+    .sidebar-link {
+        @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl
+        text-sm font-medium text-blue-100/85
+        transition-all duration-200 border border-transparent;
+    }
+
+    .sidebar-link:hover {
+        @apply bg-white/10 text-white border-white/15;
+    }
+
+    .sidebar-active {
+        @apply bg-white/20 text-white font-semibold
+        border-l-4 border-l-cyan-300 border-white/20 shadow-[0_4px_14px_rgba(0,0,0,0.18)];
+    }
+
+    .blue-card {
+        @apply bg-white border border-blue-100 rounded-2xl shadow-sm;
+    }
+}
+
+@layer base {
+
+    body {
+        background-color: #F0F6FF;
+        color: #0F172A;
+    }
+
+    ::selection {
+        background-color: #2563EB;
+        color: #FFFFFF;
+    }
+
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: #93C5FD #EFF6FF;
+    }
+}
+
+/* ============================================================================
+   Bright Light-Blue & White Workspace Theme Normalization
+   Ensures all legacy dark-themed Blade cards/tables/inputs render cleanly
+   on the bright #F0F6FF canvas without dark-on-dark or white-on-white issues.
+   ============================================================================ */
+.light-workspace .bg-\[\#172554\],
+.light-workspace .bg-slate-800\/85,
+.light-workspace .bg-slate-800 {
+    background-color: #FFFFFF !important;
+    border-color: #DBEAFE !important;
+    box-shadow: 0 2px 12px rgba(15, 42, 86, 0.06) !important;
+}
+
+.light-workspace .bg-\[\#0B1220\],
+.light-workspace .bg-\[\#0B1120\],
+.light-workspace .bg-\[\#081226\],
+.light-workspace .bg-\[\#0B1220\]\/70,
+.light-workspace .bg-slate-900\/80,
+.light-workspace .bg-slate-900\/75,
+.light-workspace .bg-slate-900\/70 {
+    background-color: #F8FAFC !important;
+    border-color: #CBD5E1 !important;
+}
+
+.light-workspace .bg-\[\#1E293B\] {
+    background-color: #EFF6FF !important;
+    color: #1E3A8A !important;
+}
+
+.light-workspace .bg-gradient-to-r.from-slate-800,
+.light-workspace .bg-gradient-to-r.from-blue-900 {
+    background-image: linear-gradient(135deg, #1E40AF 0%, #2563EB 55%, #0284C7 100%) !important;
+    border-color: #3B82F6 !important;
+    color: #FFFFFF !important;
+}
+
+.light-workspace .bg-gradient-to-r.from-slate-800 .text-slate-100,
+.light-workspace .bg-gradient-to-r.from-slate-800 .text-slate-300,
+.light-workspace .bg-gradient-to-r.from-slate-800 .text-slate-400,
+.light-workspace .bg-gradient-to-r.from-blue-900 .text-slate-100,
+.light-workspace .bg-gradient-to-r.from-blue-900 .text-slate-300 {
+    color: #FFFFFF !important;
+}
+
+.light-workspace .text-slate-100,
+header .text-slate-100 {
+    color: #0F172A !important;
+}
+
+.light-workspace .text-slate-200 {
+    color: #1E293B !important;
+}
+
+.light-workspace .text-slate-300 {
+    color: #334155 !important;
+}
+
+.light-workspace .text-slate-400,
+.light-workspace .text-slate-500 {
+    color: #64748B !important;
+}
+
+.light-workspace .text-blue-300 {
+    color: #1D4ED8 !important;
+}
+
+.light-workspace .text-blue-400 {
+    color: #2563EB !important;
+}
+
+.light-workspace .text-cyan-300,
+.light-workspace .text-cyan-400 {
+    color: #0284C7 !important;
+}
+
+.light-workspace .text-emerald-300,
+.light-workspace .text-emerald-400 {
+    color: #059669 !important;
+}
+
+.light-workspace .text-amber-300 {
+    color: #B45309 !important;
+}
+
+.light-workspace .border-slate-700\/60,
+.light-workspace .border-slate-700\/80,
+.light-workspace .border-slate-700,
+.light-workspace .border-slate-600 {
+    border-color: #E2E8F0 !important;
+}
+
+.light-workspace .divide-slate-700\/60 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #E2E8F0 !important;
+}
+
+.light-workspace tr:hover.hover\:bg-blue-900\/20,
+.light-workspace a:hover.hover\:bg-blue-900\/20 {
+    background-color: #EFF6FF !important;
+}
+
+.light-workspace input.bg-\[\#0B1220\],
+.light-workspace select.bg-\[\#0B1220\],
+.light-workspace textarea.bg-\[\#0B1220\] {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+}
+
+.light-workspace .bg-slate-700 {
+    background-color: #E2E8F0 !important;
+    color: #1E293B !important;
+}
+
+.light-workspace .bg-slate-700:hover {
+    background-color: #CBD5E1 !important;
 }

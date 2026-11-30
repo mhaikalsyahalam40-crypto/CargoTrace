@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Shipment extends Model
 {
@@ -19,7 +20,12 @@ class Shipment extends Model
         'volume',
         'expected_departure_at',
         'expected_arrival_at',
+        'estimated_arrival_at',
+        'delivered_at',
         'current_status',
+        'delay_minutes',
+        'delay_severity',
+        'delay_reason',
     ];
 
     protected function casts(): array
@@ -29,6 +35,9 @@ class Shipment extends Model
             'volume' => 'decimal:2',
             'expected_departure_at' => 'datetime',
             'expected_arrival_at' => 'datetime',
+            'estimated_arrival_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'delay_minutes' => 'integer',
         ];
     }
 
@@ -62,8 +71,23 @@ class Shipment extends Model
         return $this->hasMany(TrackingEvent::class);
     }
 
+    public function latestTrackingEvent(): HasOne
+    {
+        return $this->hasOne(TrackingEvent::class)->latestOfMany('event_time');
+    }
+
     public function exceptions(): HasMany
     {
         return $this->hasMany(ShipmentException::class);
+    }
+
+    public function isDelayed(): bool
+    {
+        return (int) $this->delay_minutes > 0;
+    }
+
+    public function isDelivered(): bool
+    {
+        return $this->current_status === 'delivered';
     }
 }
