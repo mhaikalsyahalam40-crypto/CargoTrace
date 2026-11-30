@@ -27,16 +27,26 @@
                 </p>
             </div>
 
-            @if (Auth::user()->role !== 'customer')
-                <a href="{{ route($prefix . '.shipments.create') }}"
-                   class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg text-sm font-semibold transition self-start">
-                    + Create Shipment
+            <div class="flex flex-wrap items-center gap-2.5 no-print">
+                <a href="{{ route($prefix . '.shipments.export.csv') }}"
+                   class="px-4 py-2.5 rounded-lg bg-[#0B1220] border border-slate-600 hover:border-blue-500 text-xs font-semibold text-blue-300 transition">
+                    📥 Export CSV
                 </a>
-            @endif
+                <button type="button" onclick="window.print()"
+                        class="px-4 py-2.5 rounded-lg bg-[#0B1220] border border-slate-600 hover:border-blue-500 text-xs font-semibold text-blue-300 transition">
+                    🖨️ Export PDF
+                </button>
+                @if (Auth::user()->role !== 'customer')
+                    <a href="{{ route($prefix . '.shipments.create') }}"
+                       class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition">
+                        + Create Shipment
+                    </a>
+                @endif
+            </div>
         </div>
 
         {{-- SEARCH AND MULTI-CRITERIA FILTER --}}
-        <div class="bg-[#172554] border border-slate-700/60 rounded-xl p-5">
+        <div class="bg-[#172554] border border-slate-700/60 rounded-xl p-5 no-print">
             <form method="GET" action="{{ route($prefix . '.shipments.index') }}"
                   class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 

@@ -15,9 +15,15 @@
         .lang-btn-blue { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #64748B; transition: all 0.15s; }
         .lang-btn-blue.active { background: #2563EB; color: #FFFFFF; }
         @media print {
-            aside, header, footer, button, .no-print { display: none !important; }
+            @page { size: A4 landscape; margin: 12mm; }
+            aside, header, footer, button, nav[aria-label="Pagination Navigation"], .no-print { display: none !important; }
             .lg\:ml-64 { margin-left: 0 !important; }
-            body { background: #FFFFFF !important; }
+            body, main, .light-workspace { background: #FFFFFF !important; color: #0F172A !important; padding: 0 !important; }
+            .bg-\[\#172554\], .bg-white { background: #FFFFFF !important; border: 1px solid #CBD5E1 !important; box-shadow: none !important; color: #0F172A !important; }
+            .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400 { color: #0F172A !important; }
+            table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
+            th, td { border: 1px solid #CBD5E1 !important; padding: 6px 8px !important; color: #0F172A !important; }
+            thead { background: #F1F5F9 !important; }
         }
     </style>
 </head>

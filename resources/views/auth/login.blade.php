@@ -11,17 +11,23 @@
             <div class="absolute inset-0 bg-gradient-to-br from-[#02060f]/80 via-[#071630]/60 to-[#0a1f45]/70"></div>
             <div class="absolute bottom-0 left-0 right-0 h-2/3 bg-gradient-to-t from-[#040d1c] to-transparent"></div>
 
-            {{-- Top Brand --}}
-            <div class="relative z-10 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-sky-400 flex items-center justify-center shadow-lg shadow-blue-600/50">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 17a2 2 0 104 0m6 0a2 2 0 104 0"/>
-                    </svg>
+            {{-- Top Brand + Language Toggle --}}
+            <div class="relative z-10 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-sky-400 flex items-center justify-center shadow-lg shadow-blue-600/50">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 17a2 2 0 104 0m6 0a2 2 0 104 0"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-xl font-extrabold text-white tracking-wide">Cargo<span class="text-sky-400">Trace</span></span>
+                        <p class="text-[10px] uppercase tracking-[2px] text-blue-200/60">Global Logistics Platform</p>
+                    </div>
                 </div>
-                <div>
-                    <span class="text-xl font-extrabold text-white tracking-wide">Cargo<span class="text-sky-400">Trace</span></span>
-                    <p class="text-[10px] uppercase tracking-[2px] text-blue-200/60">Global Logistics Platform</p>
+                <div class="inline-flex bg-white/10 backdrop-blur-sm border border-white/20 rounded-full p-0.5">
+                    <button type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold text-white bg-blue-600 transition" data-lang-btn="en" onclick="setCargoLang('en')">EN</button>
+                    <button type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold text-blue-200 hover:text-white transition" data-lang-btn="id" onclick="setCargoLang('id')">ID</button>
                 </div>
             </div>
 
@@ -219,4 +225,5 @@
             @endif
         </div>
     </div>
+    <script src="{{ asset('js/i18n.js') }}"></script>
 </x-guest-layout>

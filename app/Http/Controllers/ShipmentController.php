@@ -354,7 +354,7 @@ class ShipmentController extends Controller
 
         return response()->streamDownload(function () use ($shipments) {
             $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
+            fwrite($out, "\xEF\xBB\xBFsep=,\r\n");
             fputcsv($out, [
                 'Shipment Number', 'Customer', 'Carrier', 'Origin', 'Destination',
                 'Cargo Type', 'Weight (kg)', 'Volume (m3)', 'Status',
