@@ -232,7 +232,8 @@
                     const mode = route.transport_mode || 'plane';
                     const icon = mode === 'ship' ? '🚢' : (mode === 'truck' ? '🚛' : '✈️');
                     const st = (route.status || '').toUpperCase();
-                    const isMoving = ['IN_TRANSIT', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(st);
+                    // Move ONLY when actually in transit / out for delivery (CREATED, BOOKED, PICKED_UP stay at Origin)
+                    const isMoving = ['IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(st);
                     const isDelivered = st === 'DELIVERED';
                     const bg = isMoving
                         ? (mode === 'ship' ? '#1E3A8A' : (mode === 'truck' ? '#047857' : '#2563EB'))
