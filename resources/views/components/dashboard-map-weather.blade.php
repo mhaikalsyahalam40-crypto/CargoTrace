@@ -226,48 +226,79 @@
                     }
                 });
 
-                // Animated moving Ship / Plane / Truck markers along each route
+                // Animated moving Ship / Plane / Truck markers (move ONLY when IN_TRANSIT / PICKED_UP / OUT_FOR_DELIVERY)
                 const vehicles = routes.map(function (route, idx) {
                     if (!route.points || route.points.length < 2) return null;
                     const mode = route.transport_mode || 'plane';
                     const icon = mode === 'ship' ? '🚢' : (mode === 'truck' ? '🚛' : '✈️');
-                    const bg = mode === 'ship' ? '#1E3A8A' : (mode === 'truck' ? '#047857' : '#2563EB');
+                    const st = (route.status || '').toUpperCase();
+                    const isMoving = ['IN_TRANSIT', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(st);
+                    const isDelivered = st === 'DELIVERED';
+                    const bg = isMoving
+                        ? (mode === 'ship' ? '#1E3A8A' : (mode === 'truck' ? '#047857' : '#2563EB'))
+                        : (isDelivered ? '#0F766E' : '#475569');
+                    const origin = route.points[0];
                     const dest = route.points[route.points.length - 1];
+                    const originName = origin.name ? origin.name.split('(')[0].trim() : 'Origin';
+                    const destName = dest.name ? dest.name.split('(')[0].trim() : route.shipment_number;
+
                     const el = document.createElement('div');
                     el.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:' + bg + ';color:#FFF;font-size:11px;font-weight:700;border:1.5px solid #FFF;box-shadow:0 3px 10px rgba(0,0,0,0.4);cursor:pointer;white-space:nowrap;';
-                    el.innerHTML = '<span>' + icon + '</span><span>' + (dest.name ? dest.name.split('(')[0].trim() : route.shipment_number) + '</span>';
-                    const st = String(route.status || '').toUpperCase();
-                    const initProg = st === 'DELIVERED' ? 1 : (st === 'IN_TRANSIT' ? ((idx * 0.25) % 1) : 0);
-                    const startPt = st === 'DELIVERED' ? dest : route.points[0];
+                    el.innerHTML = '<span>' + icon + '</span><span>' + (isMoving ? '→ ' + destName : (isDelivered ? '✓ ' + destName : '⏸ ' + originName)) + '</span>';
+
+                    const startProg = isDelivered ? 1 : (isMoving ? ((idx * 0.25) % 0.85) : 0);
+                    const startPt = isDelivered ? dest : origin;
+                    const popup = new maplibregl.Popup({ offset: 14 });
                     const marker = new maplibregl.Marker({ element: el })
                         .setLngLat([startPt.lon, startPt.lat])
-                        .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(
-                            '<div style="color:#0F172A;font-size:12px;"><strong>' + icon + ' ' + route.shipment_number + '</strong><br>' +
-                            (route.carrier || '') + ' &bull; ' + st + '</div>'
-                        ))
+                        .setPopup(popup)
                         .addTo(map);
+
                     return {
+                        route: route,
                         pts: route.points,
-                        status: st,
+                        icon: icon,
+                        isMoving: isMoving,
+                        isDelivered: isDelivered,
                         marker: marker,
-                        progress: initProg,
+                        popup: popup,
+                        progress: startProg,
                         speed: mode === 'plane' ? 0.004 : (mode === 'truck' ? 0.003 : 0.002)
                     };
                 }).filter(Boolean);
 
-                if (vehicles.some(v => v.status === 'IN_TRANSIT')) {
+                function updateVehiclePos(v) {
+                    const segs = v.pts.length - 1;
+                    const clamped = Math.max(0, Math.min(0.9999, v.progress));
+                    const scaled = clamped * segs;
+                    const i = Math.min(segs - 1, Math.floor(scaled));
+                    const t = v.isDelivered ? 1 : (v.isMoving ? (scaled - i) : 0);
+                    const p1 = v.pts[i], p2 = v.pts[i + 1];
+                    const lon = p1.lon + (p2.lon - p1.lon) * t;
+                    const lat = p1.lat + (p2.lat - p1.lat) * t;
+                    v.marker.setLngLat([lon, lat]);
+                    const p1Name = p1.name ? p1.name.split('(')[0].trim() : 'Hub';
+                    const p2Name = p2.name ? p2.name.split('(')[0].trim() : 'Dest';
+                    const stateTxt = v.isDelivered
+                        ? '✅ Arrived at ' + p2Name
+                        : (v.isMoving ? '🟢 Live: ' + p1Name + ' → ' + p2Name : '⏸ Standby at ' + p1Name);
+                    v.popup.setHTML(
+                        '<div style="color:#0F172A;font-size:12px;">' +
+                        '<strong>' + v.icon + ' ' + v.route.shipment_number + '</strong><br>' +
+                        '<span style="color:#047857;font-weight:700;">' + stateTxt + '</span><br>' +
+                        (v.route.carrier || '') + ' &bull; Coords: ' + lat.toFixed(2) + ', ' + lon.toFixed(2) +
+                        '</div>'
+                    );
+                }
+
+                if (vehicles.length > 0) {
+                    vehicles.forEach(updateVehiclePos);
                     setInterval(function () {
                         vehicles.forEach(function (v) {
-                            if (v.status !== 'IN_TRANSIT') return;
-                            v.progress = (v.progress + v.speed) % 1;
-                            const segs = v.pts.length - 1;
-                            const scaled = v.progress * segs;
-                            const i = Math.min(segs - 1, Math.floor(scaled));
-                            const t = scaled - i;
-                            const p1 = v.pts[i], p2 = v.pts[i + 1];
-                            const lon = p1.lon + (p2.lon - p1.lon) * t;
-                            const lat = p1.lat + (p2.lat - p1.lat) * t;
-                            v.marker.setLngLat([lon, lat]);
+                            if (v.isMoving) {
+                                v.progress = (v.progress + v.speed) % 1;
+                                updateVehiclePos(v);
+                            }
                         });
                     }, 80);
                 }
