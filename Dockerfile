@@ -13,10 +13,6 @@ RUN install-php-extensions pdo_mysql mbstring xml ctype fileinfo curl zip gd bcm
 
 RUN a2enmod rewrite
 
-ENV APACHE_DOCUMENT_ROOT=/app/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
-
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
@@ -28,6 +24,9 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
+
 EXPOSE 8080
 
-CMD ["sh", "-c", "sed -ri \"s/Listen 80$/Listen ${PORT:-8080}/g\" /etc/apache2/ports.conf && sed -ri \"s/<VirtualHost \\*:80>/<VirtualHost *:${PORT:-8080}>/g\" /etc/apache2/sites-available/000-default.conf && php artisan config:clear && php artisan migrate --force && php artisan db:seed --force && exec apache2-foreground"]
+CMD ["/usr/local/bin/docker-entrypoint.sh"]
